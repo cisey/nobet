@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nöbet Çizelgesi</title>
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #f5f5f1; color: #222; font: 16px/1.5 system-ui,sans-serif; }
+main { max-width: 680px; margin: auto; padding: 24px 16px; }
+h1 { font-size: 1.7rem; margin-bottom: 0; }
+form, section { background: white; border: 1px solid #d7d7d1; border-radius: 12px; padding: 16px; margin: 16px 0; }
+label { display: block; font-weight: 600; margin: 10px 0; }
+input, button { font: inherit; min-height: 44px; border-radius: 8px; }
+input { width: 100%; padding: 8px; border: 1px solid #888; }
+button { border: 1px solid #17543a; background: #17543a; color: white; width: 100%; padding: 10px; cursor: pointer; }
+#message { color: #a32323; }
+li { padding: 5px 0; border-bottom: 1px solid #eee; }
+.month-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 4px; }
+.month-grid span { text-align: center; padding: 6px 1px; font-size: .85rem; border-radius: 5px; }
+.month-grid .duty { background: #17543a; color: #fff; font-weight: bold; }
+.month-grid .rest { background: #f0f0eb; }
+.month-grid .weekday { font-weight: bold; }
+body { color-scheme: light; }
+body[data-theme="dark"] { color-scheme: dark; background: #191b1a; color: #eaece9; }
+body[data-theme="dark"] form, body[data-theme="dark"] section { background: #262a27; border-color: #555e57; }
+body[data-theme="dark"] input, body[data-theme="dark"] select { background: #1e211f; color: #eee; border-color: #737c76; }
+body[data-theme="dark"] .month-grid .rest { background: #343a36; }
+body[data-theme="dark"] #message { color: #ff9f9f; }
+body[data-theme="dark"] li { border-color: #454d47; }
+body[data-theme="dark"] .month-grid .duty { background: #2e6d4e; }
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.toolbar label { margin: 0; }
+.toolbar select { font: inherit; min-height: 44px; border-radius: 8px; padding: 6px; }
+@media print {
+  body, body[data-theme="dark"] { background: white; color: black; color-scheme: light; }
+  main { max-width: none; padding: 0; }
+  .toolbar, form, #copy-dates, #copy-status, #output-options, details, main > p { display: none !important; }
+  section, body[data-theme="dark"] section { border: none; padding: 0; color: black; background: white; }
+  .month-grid { break-inside: avoid; }
+  h3 { break-after: avoid; }
+  .month-grid .duty, body[data-theme="dark"] .month-grid .duty { color: black; background: white; border: 1px solid black; }
+  .month-grid .rest, body[data-theme="dark"] .month-grid .rest { background: white; }
+}
+#clear-saved { margin-top: 8px; color: inherit; background: transparent; border-color: currentColor; }
+select { font: inherit; width: 100%; min-height: 44px; border-radius: 8px; padding: 8px; border: 1px solid #888; }
+.toolbar select { width: auto; }
+.month-input { border: 1px solid #888; border-radius: 8px; padding: 10px; margin: 10px 0; }
+.month-input h3 { margin: 0 0 8px; }
+.month-grid .day-duty { background: #b66a13; color: white; font-weight: bold; }
+body[data-theme="dark"] .month-grid .day-duty { background: #9b590e; }
+@media print {
+  .month-grid .day-duty, body[data-theme="dark"] .month-grid .day-duty { color: black; background: white; border: 1px solid black; }
+}
+#duty-list-wrap { position: relative; margin-top: 8px; }
+#duty-details summary { padding: 10px 90px 10px 0; min-height: 44px; cursor: pointer; }
+#duty-details #days { margin-top: 4px; padding-left: 22px; overflow-wrap: anywhere; }
+#copy-dates { position: absolute; top: 0; right: 0; width: auto; min-height: 44px; padding: 6px 12px; font-size: .88rem; white-space: nowrap; }
+#copy-status { margin: 0; font-size: .88rem; }
+@media print { #duty-list-wrap { display: none !important; } }
+#calendar-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+#calendar-heading h3 { margin: 0; font-size: 1rem; }
+#copy-calendar-image { width: auto; min-height: 44px; padding: 6px 12px; font-size: .88rem; }
+#calendar-copy-status { margin: 4px 0; font-size: .88rem; }
+#calendar-copy-status.copy-theme-note:not(:empty) {
+  border-inline-start: 3px solid #d99842; border-radius: 5px;
+  padding: 7px 9px; color: #732e08; background: #fff2db; white-space: pre-line;
+}
+body[data-theme="dark"] #calendar-copy-status.copy-theme-note:not(:empty) {
+  color: #ffdb9c; background: #392d1b; border-color: #efa954;
+}
+#copy-status:empty, #output-status:empty, #calendar-copy-status:empty { display: none; }
+@media print { #calendar-heading, #calendar-copy-status { display: none !important; } }
+.choice-group { border: 0; padding: 0; margin: 10px 0; min-width: 0; width: 100%; }
+.choice-group legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.toolbar .choice-group { margin: 8px 0 0; }
+.segments { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+@media (max-width:300px) { .segments { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.segments label { position: relative; margin: 0; min-width: 0; font-weight: 500; }
+.segments input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+.segments span { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; height: 100%; padding: 5px 2px; border-radius: 7px; border: 1px solid #888f89; background: #f4f5f2; text-align: center; font-size: .88rem; line-height: 1.2; cursor: pointer; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.segments small { font-size: .72rem; margin-top: 2px; }
+.segments input:checked + span { background: #17543a; color: #fff; border-color: #17543a; font-weight: 700; }
+.segments input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 2px; }
+body[data-theme="dark"] .segments span { background: #1e211f; border-color: #707b74; }
+body[data-theme="dark"] .segments input:checked + span { background: #2e6d4e; border-color: #52856a; }
+.page-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.page-header h1 { margin:0; }
+#theme-toggle { width:44px; flex:0 0 44px; padding:0; font-size:1.5rem; line-height:1; background:transparent; color:inherit; border-color:currentColor; }
+.month-actions { display:flex; gap:8px; }
+.month-actions button { flex:1; width:auto; padding:8px; font-size:.88rem; }
+#remove-month { background:transparent; color:inherit; border-color:currentColor; }
+button:disabled { opacity:.5; cursor:default; }
+#plan-message:empty { display:none; }
+.month-input:first-child { margin-top:0; }
+@media print { #theme-toggle { display:none !important; } }
+/* Compact mobile form: retain 44px touch targets. */
+main { padding:12px 12px 24px; }
+.page-header { margin-bottom:10px; }
+.page-header h1 { font-size:1.45rem; }
+form, section { padding:10px; margin:10px 0; }
+.month-input { border:0; border-bottom:1px solid #d7d7d1; border-radius:0; padding:0 0 10px; margin:0 0 8px; }
+body[data-theme="dark"] .month-input { border-color:#454d47; }
+.month-input h3 { font-size:1rem; margin:0 0 4px; }
+.compact-field { display:grid; grid-template-columns:78px minmax(0,1fr); gap:8px; align-items:center; font-size:.88rem; margin:4px 0; }
+.compact-field input { min-width:0; padding:6px; }
+.choice-group { margin:6px 0; }
+.segments span { padding:4px 2px; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.month-actions { gap:6px; }
+.month-actions button { background:transparent; color:inherit; border-color:currentColor; }
+#clear-saved { width:auto; margin:0; padding:5px 8px; border:0; font-size:.82rem; white-space:nowrap; text-decoration:underline; }
+#storage-note, #message, #plan-message { font-size:.82rem; margin:4px 0 0; }
+#storage-note:empty, #message:empty, #plan-message:empty { display:none; }
+#calendar-form > button[type="submit"] { margin-top:2px; }
+.project-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; margin-top: 24px; border-top: 1px solid #c6cbc7; font-size: .875rem; }
+.project-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-underline-offset: .18em; }
+body[data-theme="dark"] .project-footer { border-top-color: #555e57; }
+@media print { .project-footer { display: none; } }
+.month-grid .night { background:#51427c;color:#fff;font-weight:bold; }
+body[data-theme="dark"] .month-grid .night { background:#69559d; }
+.month-grid .shift-letter { display:block; padding:0; font-size:.72rem; line-height:1; }
+.month-option { margin:4px 0; font-size:.88rem; }
+.month-option input { width:18px;min-height:18px;vertical-align:middle;margin-right:6px; }
+.auto-shift { margin:4px 0;font-size:.88rem; }
+#undo-clear { width:auto; margin:0; padding:5px 8px; font-size:.82rem; }
+.choice-group .system-heading { margin:0 0 4px; font-size:.88rem; }
+.segments.additional-systems { margin-top:6px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.additional-systems span { white-space:normal; overflow-wrap:anywhere; }
+@media (max-width:300px) { .segments.additional-systems { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.output-options { margin-top:12px; border-top:1px solid #888f89; }
+.output-options summary { cursor:pointer; min-height:44px; padding:10px 0; font-weight:600; }
+.output-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(122px,1fr)); gap:6px; }
+.output-actions button { color:inherit; background:transparent; border-color:currentColor; font-size:.86rem; padding:6px 8px; }
+#output-status { margin:6px 0 0; font-size:.86rem; }
+#shift-legend-print { display:none; }
+@media print {
+  #shift-legend { display:none; }
+  #shift-legend-print { display:block; }
+  .month-grid .night, body[data-theme="dark"] .month-grid .night { color:black; background:white; border:1px solid black; }
+}
+/* Keep the first view focused on system, date and calculation. */
+main { padding:18px clamp(14px,4vw,24px) 24px; }
+.page-header { margin-bottom:14px; }
+#theme-toggle { border-color:#a7aea8; background:#f0f2ee; }
+form, section { padding:14px; border-color:#dce2db; }
+.month-input { padding:0; margin:0; border:0; }
+.month-input + .month-input { border-top:1px solid #dde3dc; margin-top:12px; padding-top:12px; }
+.choice-group { margin:0 0 14px; }
+.choice-group .system-heading { margin-bottom:7px; font-weight:650; }
+.segments span { border-color:transparent; background:#eef1ed; }
+.month-actions { margin-top:6px; }
+.month-actions button { flex:0 1 auto; border:1px solid transparent; padding-inline:4px; color:#17543a; }
+.month-actions button:hover { text-decoration:underline; }
+#calendar-form > button[type="submit"] { margin-top:4px; }
+.plan-feedback { display:flex; gap:4px 10px; flex-wrap:wrap; align-items:center; }
+#undo-clear { background:transparent; border:1px solid currentColor; color:inherit; }
+
+
+.project-footer { margin-top:12px; }
+body[data-theme="dark"] #theme-toggle { background:#282e2a; border-color:#667368; }
+body[data-theme="dark"] form,body[data-theme="dark"] section { border-color:#3d4840; }
+body[data-theme="dark"] .month-input { border:0; }
+body[data-theme="dark"] .month-input + .month-input { border-top:1px solid #465149; }
+body[data-theme="dark"] .segments span { border-color:transparent; background:#313934; }
+body[data-theme="dark"] .segments input:checked + span { background:#2e6d4e; border-color:#609373; }
+body[data-theme="dark"] .month-actions button { color:#bcd0c2; }
+@media print { main { padding:0; } #results { padding:0; border:0; } }
+.month-input:first-child .compact-field { display:block; margin-top:12px; }
+.month-input:first-child .compact-field input,.month-input:first-child .compact-field select { display:block; margin-top:5px; }
+#calendar-form > button[type="submit"] { margin-top:14px; }
+.month-actions { flex-wrap:wrap; justify-content:space-between; gap:0 6px; margin:6px 0 -6px; }
+.month-actions #clear-saved { color:#526057; margin:0 0 0 auto; text-decoration:none; }
+.month-actions #clear-saved:hover { text-decoration:underline; }
+body[data-theme="dark"] .month-actions #clear-saved { color:#bcd0c2; }
+.plan-feedback:has(#storage-note:empty):has(#undo-clear[hidden]) { display:none; }
+</style>
+</head>
+<body><main>
+<header class="page-header"><h1>Nöbet Çizelgesi</h1><button id="theme-toggle" type="button" aria-label="Koyu temaya geç" title="Koyu temaya geç">☾</button></header>
+<form id="calendar-form">
+<div id="month-inputs"></div>
+<p id="plan-message" role="status"></p>
+<button type="submit">Hesapla</button>
+<p id="message" role="alert"></p>
+<div class="month-actions" aria-label="Çizelge işlemleri">
+  <button id="add-month" type="button">+ Sonraki ay</button>
+  <button id="remove-month" type="button" hidden>Son ayı kaldır</button>
+  <button id="clear-saved" type="button">Her şeyi temizle</button>
+</div>
+<div class="plan-feedback">
+  <p id="storage-note" role="status"></p>
+  <button id="undo-clear" type="button" hidden>Geri al</button>
+</div>
+</form>
+<section id="results" hidden><h2>Sonuç</h2><p id="count" role="status"></p><p id="shift-legend">Yeşil: nöbet günü</p><p id="shift-legend-print">Çerçeveli günler nöbettir. G: gündüz, N: gece.</p><div id="calendar-heading"><h3>Takvim</h3><button id="copy-calendar-image" type="button">Görseli kopyala</button></div><p id="calendar-copy-status" role="status"></p><div id="months"></div><div id="duty-list-wrap"><details id="duty-details"><summary>Nöbet tarihleri listesi</summary><ul id="days"></ul></details><button id="copy-dates" type="button" aria-label="Nöbet tarihleri listesini kopyala">Kopyala</button><p id="copy-status" role="status"></p></div>
+<details class="output-options" id="output-options">
+  <summary>Diğer çıktı seçenekleri</summary>
+  <div class="output-actions">
+    <button type="button" id="export-pdf">PDF indir</button>
+    <button type="button" id="export-csv">CSV indir</button>
+    <button type="button" id="export-calendar">Takvime ekle (.ics)</button>
+  </div>
+  <p id="output-status" role="status"></p>
+</details>
+</section>
+<footer class="project-footer" aria-label="Proje bağlantıları">
+  <a href="https://cisey.github.io/">Projeler</a>
+  <a href="https://github.com/cisey/nobet">GitHub deposu</a>
+</footer>
+</main>
+<script src="web/calendar.js?v=b95e26625b4371720999c7cad25404d2f9465cbe"></script>
+<script>
+const form = document.getElementById('calendar-form');
+function selectedChoice(group) {
+  return group.querySelector('input[type="radio"]:checked')?.value;
+}
+function setChoice(group,value) {
+  const choice=Array.from(group.querySelectorAll('input[type="radio"]')).find(input=>input.value===value);
+  if (!choice) return false;
+  choice.checked=true;
+  return true;
+}
+const themeToggle = document.getElementById('theme-toggle');
+function applyTheme(value) {
+  document.body.dataset.theme = value;
+  const next = value==='dark'?'Açık':'Koyu';
+  themeToggle.textContent = value==='dark'?'☀':'☾';
+  themeToggle.setAttribute('aria-label',next+' temaya geç');
+  themeToggle.title=next+' temaya geç';
+}
+let initialTheme=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+try {
+  const saved=localStorage.getItem('nobet.theme');
+  if (saved==='light'||saved==='dark') initialTheme=saved;
+} catch (_) {}
+applyTheme(initialTheme);
+themeToggle.addEventListener('click',()=>{
+  const value=document.body.dataset.theme==='dark'?'light':'dark';
+  applyTheme(value);
+  try { localStorage.setItem('nobet.theme',value); } catch (_) {}
+});
+let persistPlan = false;
+const storageNote = document.getElementById('storage-note');
+const storageKey = 'nobet.savedDates.v1';
+const monthInputs = document.getElementById('month-inputs');
+const monthFmt = new Intl.DateTimeFormat('tr-TR', {month:'long',year:'numeric',timeZone:'UTC'});
+const planMessage=document.getElementById('plan-message');
+const addMonth=document.getElementById('add-month');
+const removeMonth=document.getElementById('remove-month');
+const systemNames={'24-48':'24/48','12-36':'12/36','1-1-2':'1 gündüz · 1 gece · 2 boş','2-2-2':'2 gündüz · 2 gece · 2 boş','24-72':'24/72','1-1-1':'1 gündüz · 1 gece · 1 boş','5g-10n':'5 gündüz · 10 günde 5 gece'};
+const extraSystems=new Set(['24-72','1-1-1','5g-10n']);
+const compactNames={'1-1-1':'12/24','5g-10n':'Çakma 12/36'};
+function phaseChoices(mode) {
+  if(mode==='5g-10n') return [
+    ...Array.from({length:5},(_,i)=>[i,(i+1)+'. gündüz']),
+    ...Array.from({length:5},(_,i)=>[5+i*2,(i+1)+'. gece'])
+  ];
+  const names=mode==='2-2-2'?['1. gündüz','2. gündüz','1. gece','2. gece']:['Gündüz','Gece'];
+  return names.map((name,i)=>[i,name]);
+}
+function monthBounds(key) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(key) || key.startsWith('0000')) throw new Error('Geçerli bir ay seçin.');
+  const first=key+'-01';
+  ShiftCalendar.dayNumber(first);
+  const next=new Date(first+'T00:00:00Z');
+  next.setUTCMonth(next.getUTCMonth()+1);
+  return [first,new Date(next.getTime()-86400000).toISOString().slice(0,10)];
+}
+function nextMonth(key) {
+  const [,last]=monthBounds(key);
+  if(last==='9999-12-31') throw new Error('Sonraki ay tarih sınırını aşıyor.');
+  return new Date((ShiftCalendar.dayNumber(last)+1)*86400000).toISOString().slice(0,7);
+}
+function currentPlan() {
+  return Array.from(monthInputs.querySelectorAll('.month-input')).map(row => {
+    const item={month:row.dataset.month,mode:selectedChoice(row.querySelector('.choice-group')),anchor:row.querySelector('input[type="date"]').value};
+    if(ShiftCalendar.isMixed(item.mode)) item.phase=Number(row.querySelector('.cycle-phase').value);
+    if(row.dataset.auto==='true') item.auto=true;
+    return item;
+  });
+}
+function planValues(plan) {
+  if (!plan.length) throw new Error('En az bir ay seçin.');
+  for(let i=1;i<plan.length;i++) if(nextMonth(plan[i-1].month)!==plan[i].month) throw new Error('Aylar ardışık olmalı.');
+  const [start]=monthBounds(plan[0].month);
+  const [,end]=monthBounds(plan[plan.length-1].month);
+  ShiftCalendar.monthKeys(start,end);
+  return ['',start,end];
+}
+function resolvePlan(plan) {
+  return plan.reduce((items,item,index)=>{
+    if(index && item.auto){
+      const previous=items[index-1];
+      const base={...item,mode:previous.mode,anchor:'',phase:0};
+      try { item={...base,...ShiftCalendar.continuation(previous,item.month+'-01')}; }
+      catch (_) { item=base; }
+    }
+    items.push(item);
+    return items;
+  },[]);
+}
+function followFirstDate(plan) {
+  const first=plan[0];
+  if(!first?.anchor || first.anchor.slice(0,7)===first.month) return plan;
+  ShiftCalendar.dayNumber(first.anchor);
+  const month=first.anchor.slice(0,7);
+  const previous=new Map(plan.slice(1).map(item=>[item.month,item]));
+  const shifted=[{...first,month,auto:false}];
+  while(shifted.length<plan.length){
+    const next=nextMonth(shifted[shifted.length-1].month);
+    shifted.push(previous.get(next)||{month:next,mode:first.mode,anchor:'',auto:true});
+  }
+  return shifted;
+}
+function syncPlan(plan) {
+  planValues(plan);
+  plan=resolvePlan(plan);
+  monthInputs.replaceChildren();
+  for (const [index,item] of plan.entries()) {
+    const key=item.month;
+    const row=document.createElement('div'); row.className='month-input'; row.dataset.month=key; row.dataset.auto=String(!!item.auto);
+    const title=document.createElement('h3');
+    title.textContent=monthFmt.format(new Date(key+'-01T00:00:00Z'));
+    if(index!==0) row.append(title);
+    const modeLabel=document.createElement('fieldset'); modeLabel.className='choice-group';
+    const legend=document.createElement('legend'); legend.textContent='Nöbet sistemi'; legend.className='system-heading';
+    const segments=document.createElement('div'); segments.className='segments';
+    const moreSegments=document.createElement('div');moreSegments.className='segments additional-systems';
+    for (const [value,label] of Object.entries(systemNames)) {
+      const wrapper=document.createElement('label');
+      const radio=document.createElement('input'); radio.type='radio'; radio.name='monthly-mode-'+key; radio.value=value;
+      const text=document.createElement('span');
+      const mixed=ShiftCalendar.isMixed(value);
+      const short=compactNames[value] || (mixed ? value : label);
+      text.textContent=short;
+      if(mixed) {
+        radio.setAttribute('aria-label',short+' ('+label+')');
+        wrapper.title=label;
+      }
+      radio.addEventListener('change',()=>{
+        const all=currentPlan(); all[index].phase=0;
+        syncPlan(all); invalidateResults();
+      });
+      wrapper.append(radio,text); (extraSystems.has(value)?moreSegments:segments).append(wrapper);
+    }
+    modeLabel.append(legend,segments,moreSegments);
+    setChoice(modeLabel,item.mode);
+    const dateLabel=document.createElement('label'); dateLabel.className='compact-field'; dateLabel.textContent='İlk nöbet';
+    const dateInput=document.createElement('input'); dateInput.type='date'; dateInput.required=!item.auto; dateInput.disabled=!!item.auto;
+    if(index===0) { dateInput.min='0001-01-01'; dateInput.max='9999-12-31'; }
+    else [dateInput.min,dateInput.max]=monthBounds(key);
+    dateInput.value=item.anchor||'';
+    dateInput.addEventListener('change',()=>{
+      try {
+        const all=currentPlan();
+        syncPlan(index===0?followFirstDate(all):all);
+        planMessage.textContent='';
+        invalidateResults();
+      } catch(error) {
+        dateInput.value=item.anchor||'';
+        planMessage.textContent=error.message;
+        invalidateResults();
+      }
+    });
+    dateLabel.append(dateInput);
+    const phaseLabel=document.createElement('label'); phaseLabel.className='compact-field'; phaseLabel.textContent='Nöbet sırası';
+    const phase=document.createElement('select'); phase.className='cycle-phase';
+    const choices=phaseChoices(item.mode);
+    choices.forEach(([i,name])=>{const option=document.createElement('option');option.value=i;option.textContent=name;phase.append(option);});
+    phase.value=String(item.phase??0); if(!phase.value) phase.value='0';
+    phase.disabled=!!item.auto || !ShiftCalendar.isMixed(item.mode); phaseLabel.hidden=phase.disabled;
+    phase.addEventListener('change',()=>{ syncPlan(currentPlan()); invalidateResults(); });
+    phaseLabel.append(phase);
+    if(index){
+      const overrideLabel=document.createElement('label');overrideLabel.className='month-option';
+      const override=document.createElement('input');override.type='checkbox';override.checked=!item.auto;
+      override.addEventListener('change',()=>{
+        const all=currentPlan();all[index].auto=!override.checked;
+        syncPlan(all);invalidateResults();
+      });
+      overrideLabel.append(override,'Başlangıcı elle değiştir');row.append(overrideLabel);
+      if(item.auto){
+        const info=document.createElement('p');info.className='auto-shift';
+        const duty=item.anchor?item.anchor.split('-').reverse().join('.'):'Önceki ayın ilk nöbetini seçin';
+        const phaseText=item.anchor&&ShiftCalendar.isMixed(item.mode)?' · '+(choices.find(([i])=>i===(item.phase??0))?.[1]||''):'';
+        info.textContent='Otomatik: '+(compactNames[item.mode]||systemNames[item.mode])+' · '+duty+phaseText;
+        row.append(info);
+      }
+    }
+    modeLabel.hidden=!!item.auto;
+    dateLabel.hidden=!!item.auto;
+    row.append(modeLabel,dateLabel,phaseLabel); monthInputs.append(row);
+  }
+  removeMonth.hidden=plan.length===1;
+}
+function migratePlan(saved) {
+  const [anchor,start,end]=saved.values;
+  if(Array.isArray(saved.mode)) return saved.mode;
+  return ShiftCalendar.monthKeys(start,end).map(month=>{
+    const [first,last]=monthBounds(month);
+    return {month,mode:saved.mode,anchor:ShiftCalendar.dates(anchor,first,last,saved.mode)[0]||''};
+  });
+}
+function blankPlan(now=new Date()) {
+  const month=String(now.getFullYear()).padStart(4,'0')+'-'+String(now.getMonth()+1).padStart(2,'0');
+  const day=String(now.getDate()).padStart(2,'0');
+  return [{month,mode:'24-48',anchor:month+'-'+day}];
+}
+let initialPlan=blankPlan();
+try {
+  const saved=ShiftCalendar.parseSettings(localStorage.getItem(storageKey));
+  if(saved) {
+    const restored=migratePlan(saved);
+    planValues(restored);
+    initialPlan=restored;
+    persistPlan=true;
+    const values=planValues(restored);
+    if(values[1]!==saved.values[1]||values[2]!==saved.values[2]) storageNote.textContent='Eski tarih aralığı tam aylara genişletildi. İlk nöbet günlerini kontrol edin.';
+  }
+} catch (_) { storageNote.textContent='Eski plan açılamadı; kayıt değiştirilmedi.'; }
+syncPlan(initialPlan);
+addMonth.addEventListener('click',()=>{
+  try {
+    const plan=currentPlan(), month=nextMonth(plan[plan.length-1].month);
+    syncPlan([...plan,{month,mode:plan[plan.length-1].mode,anchor:'',auto:true}]);
+    planMessage.textContent='';
+    invalidateResults();
+  } catch(error){planMessage.textContent=error.message;}
+});
+removeMonth.addEventListener('click',()=>{
+  const plan=currentPlan();
+  if(plan.length>1){syncPlan(plan.slice(0,-1));planMessage.textContent='';invalidateResults();}
+});
+const undoClear=document.getElementById('undo-clear');
+let clearSnapshot=null, restoring=false;
+document.getElementById('clear-saved').addEventListener('click', () => {
+  if(clearSnapshot) return;
+  try {
+    clearSnapshot={plan:currentPlan(),persist:persistPlan,saved:localStorage.getItem(storageKey),calculated:!!calculated, listOpen:document.getElementById('duty-details').open};
+    localStorage.removeItem(storageKey);
+  }catch(_){
+    clearSnapshot=null; storageNote.textContent='Plan temizlenemedi; tarayıcı depolamasına erişilemedi.'; return;
+  }
+  persistPlan=false; syncPlan(blankPlan()); invalidateResults();
+  planMessage.textContent=''; document.getElementById('message').textContent='';
+  document.getElementById('duty-details').open=false;
+  storageNote.textContent='Plan temizlendi. İstersen geri alabilirsin.';
+  undoClear.hidden=false;
+  document.getElementById('clear-saved').disabled=true;
+});
+undoClear.addEventListener('click',()=>{
+  if(!clearSnapshot) return;
+  const snapshot=clearSnapshot;
+  try {
+    if(snapshot.saved===null) localStorage.removeItem(storageKey);
+    else localStorage.setItem(storageKey,snapshot.saved);
+  }catch(_){storageNote.textContent='Kayıt geri getirilemedi. Tekrar deneyebilirsin.';return;}
+  syncPlan(snapshot.plan); persistPlan=snapshot.persist; invalidateResults();
+  if(snapshot.calculated){
+    restoring=true;
+    try { form.dispatchEvent(new Event('submit',{cancelable:true})); }
+    finally { restoring=false; }
+  }
+  document.getElementById('duty-details').open=snapshot.listOpen;
+  planMessage.textContent='';document.getElementById('message').textContent='';
+  clearSnapshot=null;undoClear.hidden=true;
+  const clearButton=document.getElementById('clear-saved');clearButton.disabled=false;clearButton.focus();
+  storageNote.textContent='Önceki plan geri getirildi.';
+});
+let calculated = null;
+const dutyList = document.getElementById('days');
+const copyStatus = document.getElementById('copy-status');
+document.getElementById('copy-dates').addEventListener('click', async () => {
+  const text = Array.from(dutyList.querySelectorAll('li'), item => item.textContent).join('\n');
+  if (!calculated || !text) { copyStatus.textContent = 'Kopyalanacak nöbet tarihi yok.'; return; }
+  try {
+    if (!navigator.clipboard) throw new Error('Clipboard unavailable');
+    await navigator.clipboard.writeText(text);
+    copyStatus.textContent = 'Nöbet tarihleri kopyalandı.';
+  } catch (_) {
+    const temporary = document.createElement('textarea');
+    temporary.value = text;
+    temporary.readOnly = true;
+    temporary.style.cssText = 'position:fixed;left:0;top:0;opacity:0;pointer-events:none;';
+    document.body.append(temporary);
+    let copied = false;
+    try {
+      temporary.focus();
+      temporary.select();
+      temporary.setSelectionRange(0,text.length);
+      copied = document.execCommand('copy');
+    } catch (_) {}
+    finally { temporary.remove(); }
+    if (!copied) {
+      document.getElementById('duty-details').open = true;
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(dutyList);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+    }
+    copyStatus.textContent = copied ? 'Nöbet tarihleri kopyalandı.' : 'Listeyi seçip telefonunun kopyalama komutunu kullan.';
+  }
+});
+function calendarMonthTitle(group) {
+  const titles={'24-48':'24/48','24-72':'24/72','12-36':'12/36','1-1-1':'12/24','5g-10n':'Çakma 12/36','1-1-2':'1G / 1N / 2 boş','2-2-2':'2G / 2N / 2 boş'};
+  return monthFmt.format(new Date(group.month+'-01T00:00:00Z')) + ' - Sistem: ' + titles[group.days[0].mode];
+}
+function renderCalendarCanvas(groups,start,end,pdf=false,dark=false) {
+  const colors=dark
+    ? {page:'#191b1a', card:'#262a27', text:'#eaece9', duty:'#2e6d4e', night:'#69559d', rest:'#343a36'}
+    : {page:'#f5f5f1', card:'#fff', text:'#222', duty:'#17543a', night:'#51427c', rest:'#e4e5df'};
+  const l = ShiftCalendar.pngLayout(groups.length);
+  const singleMonth = groups.length === 1;
+  if (singleMonth) { l.cardHeight -= 22; l.height -= 22; }
+  const canvas = document.createElement('canvas');
+  const scale = pdf ? 3 : l.width*l.height <= 3000000 && Math.max(l.width,l.height)<=4096 ? 2 : 1;
+  canvas.width=l.width*scale; canvas.height=l.height*scale;
+  const ctx=canvas.getContext('2d');
+  if (!ctx) throw new Error('Görsel oluşturulamıyor.');
+  ctx.scale(scale,scale);
+  ctx.fillStyle=colors.page; ctx.fillRect(0,0,l.width,l.height);
+  ctx.textBaseline='middle';
+  ctx.fillStyle=colors.text; ctx.font='bold 25px system-ui, sans-serif';
+  ctx.fillText(singleMonth ? calendarMonthTitle(groups[0]) : 'Nöbet Çizelgesi',l.padding,27,l.width-2*l.padding);
+  ctx.font='13px system-ui, sans-serif';
+  ctx.fillText(start.split('-').reverse().join('.')+' – '+end.split('-').reverse().join('.'),l.padding,53);
+  ctx.fillStyle=colors.duty; ctx.fillRect(l.padding,70,13,13);
+  const mixed=groups.some(g=>ShiftCalendar.isMixed(g.days[0].mode));
+  ctx.fillStyle=colors.text; ctx.fillText(mixed?'Nöbet / Gündüz (G)':'Nöbet günü',l.padding+20,77);
+  if(mixed){ctx.fillStyle=colors.night;ctx.fillRect(l.padding+136,70,13,13);ctx.fillStyle=colors.text;ctx.fillText('Gece (N)',l.padding+156,77);}
+  for (let k=0;k<groups.length;k++) {
+    const group=groups[k];
+    const x=l.padding+(k%l.columns)*(l.cardWidth+l.gap);
+    const y=l.header+Math.floor(k/l.columns)*(l.cardHeight+l.gap);
+    ctx.fillStyle=colors.card; ctx.fillRect(x,y,l.cardWidth,l.cardHeight);
+    ctx.fillStyle=colors.text; ctx.font='bold 16px system-ui, sans-serif';
+    ctx.textAlign='center';
+    if (!singleMonth) ctx.fillText(calendarMonthTitle(group),x+l.cardWidth/2,y+22,l.cardWidth-20);
+    ctx.font='12px system-ui, sans-serif';
+    const step=42, left=x+13, top=y+(singleMonth?40:62);
+    ['Pt','Sa','Ça','Pe','Cu','Ct','Pa'].forEach((day,i)=>ctx.fillText(day,left+i*step+19,y+(singleMonth?24:46)));
+    for (let i=0;i<group.days.length;i++) {
+      const day=group.days[i], n=group.days[0].weekday+i;
+      const dx=left+(n%7)*step,dy=top+Math.floor(n/7)*34;
+      ctx.fillStyle=day.shift==='night'?colors.night:day.duty?colors.duty:colors.rest;
+      ctx.fillRect(dx,dy,38,30);
+      ctx.fillStyle=day.duty?'#fff':colors.text;
+      ctx.font=(day.duty?'bold ':'')+'14px system-ui, sans-serif';
+      const mark=ShiftCalendar.isMixed(day.mode)&&day.duty?(day.shift==='night'?' N':' G'):'';
+      ctx.fillText(String(Number(day.date.slice(-2)))+mark,dx+19,dy+15);
+    }
+    ctx.textAlign='left';
+  }
+  if(!pdf){
+    ctx.textAlign='right';
+    ctx.fillStyle=colors.text;
+    ctx.font='11px system-ui, sans-serif';
+    ctx.fillText('github.com/cisey/nobet',l.width-l.padding,l.height-12,l.width-2*l.padding);
+  }
+  return canvas;
+}
+function canvasBlob(canvas,type,quality) {
+  return new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Takvim görseli oluşturulamadı.')),type,quality));
+}
+function renderCalendarBlob(snapshot) {
+  const groups=ShiftCalendar.monthGroups(...snapshot.values,snapshot.mode);
+  const dark=document.body?.dataset.theme==='dark';
+  return canvasBlob(renderCalendarCanvas(groups,snapshot.values[1],snapshot.values[2],false,dark),'image/png');
+}
+async function renderCalendarPdf(snapshot) {
+  const groups=ShiftCalendar.monthGroups(...snapshot.values,snapshot.mode);
+  const images=[];
+  const dark=document.body?.dataset.theme==='dark';
+  for(let i=0;i<groups.length;i+=2){
+    if(calculated!==snapshot) throw new Error('Takvim değişti.');
+    const page=groups.slice(i,i+2), tail=page[page.length-1].days;
+    const canvas=renderCalendarCanvas(page,page[0].days[0].date,tail[tail.length-1].date,true,dark);
+    const jpeg=await canvasBlob(canvas,'image/jpeg',0.94);
+    images.push({width:canvas.width,height:canvas.height,bytes:new Uint8Array(await jpeg.arrayBuffer())});
+    canvas.width=0;canvas.height=0;
+  }
+  return ShiftCalendar.calendarPdf(images);
+}
+const calendarCopyStatus = document.getElementById('calendar-copy-status');
+document.getElementById('copy-calendar-image').addEventListener('click', async () => {
+  if (!calculated) return;
+  const snapshot = calculated;
+  const button = document.getElementById('copy-calendar-image');
+  const dark = document.body?.dataset.theme === 'dark';
+  calendarCopyStatus.className = '';
+  calendarCopyStatus.textContent = '';
+  button.disabled = true;
+  try {
+    if (!navigator.clipboard || typeof navigator.clipboard.write !== 'function' || typeof ClipboardItem !== 'function' ||
+        (typeof ClipboardItem.supports === 'function' && !ClipboardItem.supports('image/png'))) {
+      throw new Error('Görsel kopyalama desteklenmiyor.');
+    }
+    // Start clipboard.write in the click gesture; the item resolves when PNG encoding finishes.
+    const png = renderCalendarBlob(snapshot).then(blob => {
+      if (calculated !== snapshot) throw new Error('Takvim değişti.');
+      return blob;
+    });
+    // Handle the promise even if the browser rejects before requesting the image.
+    png.catch(() => {});
+    await navigator.clipboard.write([new ClipboardItem({'image/png': png})]);
+    if (calculated === snapshot) {
+      calendarCopyStatus.className = dark ? 'copy-theme-note' : '';
+      calendarCopyStatus.textContent = dark
+        ? 'Takvim görseli kopyalandı.\n⚠️ Beyaz arka plan için üstten açık temaya geçip görseli yeniden kopyala.'
+        : 'Takvim görseli kopyalandı.';
+    }
+  } catch (_) {
+    if (calculated === snapshot) calendarCopyStatus.textContent = 'Görsel kopyalanamadı. Görsel panosunu destekleyen bir tarayıcıda tekrar deneyin.';
+  } finally { button.disabled = false; }
+});
+const outputStatus=document.getElementById('output-status');
+function saveOutput(blob,values,format) {
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  try {
+    link.href=url;
+    link.download='nobet-cizelgesi-'+values[1]+'-'+values[2]+'.'+format;
+    document.body.append(link);
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+}
+function downloadPlan(format) {
+  if(!calculated) return;
+  outputStatus.textContent='';
+  try {
+    const {values,mode}=calculated;
+    const calendar=format==='ics';
+    const contents=calendar?ShiftCalendar.icsText(...values,new Date(),mode):ShiftCalendar.csvText(...values,mode);
+    const type=calendar?'text/calendar;charset=utf-8':'text/csv;charset=utf-8';
+    saveOutput(new Blob([contents],{type}),values,format);
+    outputStatus.textContent=calendar?'İnen .ics dosyasını takvim uygulamanda içe aktar.':'CSV indirmesi başlatıldı.';
+  } catch (_) { outputStatus.textContent='Dosya hazırlanamadı. Takvimi yeniden hesaplayıp tekrar dene.'; }
+}
+const pdfButton=document.getElementById('export-pdf');
+pdfButton.addEventListener('click',async()=>{
+  if(!calculated) return;
+  const snapshot=calculated;
+  pdfButton.disabled=true;
+  outputStatus.textContent='Renkli PDF hazırlanıyor…';
+  try {
+    const pdf=await renderCalendarPdf(snapshot);
+    if(calculated!==snapshot) return;
+    saveOutput(pdf,snapshot.values,'pdf');
+    outputStatus.textContent='PDF indirmesi başlatıldı.';
+  } catch(_) {
+    if(calculated===snapshot) outputStatus.textContent='PDF hazırlanamadı. Tekrar deneyebilirsin.';
+  } finally { pdfButton.disabled=false; }
+});
+document.getElementById('export-csv').addEventListener('click',()=>downloadPlan('csv'));
+document.getElementById('export-calendar').addEventListener('click',()=>downloadPlan('ics'));
+function invalidateResults() {
+  outputStatus.textContent='';
+  calculated = null;
+  copyStatus.textContent = '';
+  calendarCopyStatus.textContent = '';
+  document.getElementById('results').hidden = true;
+}
+form.addEventListener('input',invalidateResults);
+form.addEventListener('change',invalidateResults);
+form.addEventListener('submit', function (event) {
+  event.preventDefault();
+  const message = document.getElementById('message');
+  const results = document.getElementById('results');
+  message.textContent = '';
+  results.hidden = true;
+  calculated = null;
+  outputStatus.textContent='';
+  copyStatus.textContent = '';
+  calendarCopyStatus.textContent = '';
+  try {
+    const mode = currentPlan();
+    const values = planValues(mode);
+    if (typeof window.ShiftCalendar?.schedule !== 'function' ||
+        typeof window.ShiftCalendar?.pngLayout !== 'function') {
+      throw new Error('Takvim dosyası güncel değil. Sayfayı yenileyip tekrar deneyin.');
+    }
+    const entries=ShiftCalendar.schedule(...values,mode);
+    const days=entries.filter(d=>d.duty);
+    const list = document.getElementById('days');
+    list.replaceChildren();
+    const fmt = new Intl.DateTimeFormat('tr-TR', {dateStyle:'full',timeZone:'UTC'});
+    for (const day of days) {
+      const li = document.createElement('li');
+      const shift=ShiftCalendar.isMixed(day.mode)?' · '+ShiftCalendar.shiftLabel(day.mode,day.shift):'';
+      li.textContent = fmt.format(new Date(day.date + 'T00:00:00Z'))+shift;
+      list.append(li);
+    }
+    const months = document.getElementById('months');
+    months.replaceChildren();
+    const monthFmt = new Intl.DateTimeFormat('tr-TR', {month:'long',year:'numeric',timeZone:'UTC'});
+    for (const group of ShiftCalendar.monthGroups(...values,mode)) {
+      const heading = document.createElement('h3');
+      heading.textContent = calendarMonthTitle(group);
+      months.append(heading);
+      const grid = document.createElement('div');
+      grid.className = 'month-grid';
+      for (const day of ['Pt','Sa','Ça','Pe','Cu','Ct','Pa']) {
+        const label = document.createElement('span');
+        label.className = 'weekday'; label.textContent = day; grid.append(label);
+      }
+      for (let i = 0; i < group.days[0].weekday; i++) grid.append(document.createElement('span'));
+      for (const day of group.days) {
+        const cell = document.createElement('span');
+        cell.className = day.shift==='night'?'night':day.duty?'duty':'rest';
+        cell.textContent = String(Number(day.date.slice(-2)));
+        if(day.duty&&ShiftCalendar.isMixed(day.mode)){
+          const mark=document.createElement('small');mark.className='shift-letter';
+          mark.textContent=day.shift==='night'?'N':'G';mark.setAttribute('aria-hidden','true');cell.append(mark);
+        }
+        cell.setAttribute('aria-label', fmt.format(new Date(day.date + 'T00:00:00Z')) + ' · ' + (day.shift==='long'?'24 saat nöbet':day.duty?ShiftCalendar.shiftLabel(day.mode,day.shift):'istirahat'));
+        grid.append(cell);
+      }
+      months.append(grid);
+    }
+    const counts=[['day','gündüz'],['night','gece'],['long','24 saat']].map(([shift,label])=>[days.filter(d=>d.shift===shift).length,label]).filter(([n])=>n);
+    document.getElementById('count').textContent=[days.length+' nöbet günü',...counts.map(([n,label])=>n+' '+label)].join(' · ');
+    document.getElementById('shift-legend').textContent=mode.some(m=>ShiftCalendar.isMixed(m.mode))?'G: Gündüz · N: Gece. Boş günlerde harf yok.':'Yeşil: nöbet günü';
+    calculated = {values,mode};
+    results.hidden = false;
+    if(!restoring&&clearSnapshot){
+      clearSnapshot=null;undoClear.hidden=true;
+      document.getElementById('clear-saved').disabled=false;
+    }
+    if (persistPlan && !restoring) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({version: 2, values,mode}));
+        if(!restoring) storageNote.textContent='';
+      } catch (_) { storageNote.textContent = 'Tarihler saklanamadı.'; }
+    }
+  } catch (err) { message.textContent = err.message; }
+});
+</script>
+</body></html>
