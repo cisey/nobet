@@ -179,7 +179,7 @@ test('PNG renderer uses a single month-system heading and only duty legend',asyn
   assert.equal(labels[0],'Ocak 2027 - Sistem: 24/48');
   assert.equal(labels.filter(x=>x==='Ocak 2027 - Sistem: 24/48').length,1);
   assert.ok(labels.includes('Nöbet günü'));
-  assert.equal(labels.at(-1),'github.com/cisey/nobet');
+  assert.equal(labels.at(-1),'https://cisey.github.io/nobet/');
   assert.ok(!labels.some(x=>/nöbet başlangıcı yok/i.test(x)));
   labels.length=0;
   await sandbox.renderCalendarBlob({values:['','2026-12-28','2027-01-06'],mode:monthlyPlan});
@@ -386,7 +386,7 @@ test('color PDF renders at most two months per A4 page without losing the last m
   assert.match(str,/\/Count 2\b/);
   assert.equal([...str.matchAll(/\/Subtype \/Image/g)].length,2);
   for(const month of ['Ocak','Şubat','Mart']) assert.ok(drawn.some(s=>s.startsWith(month)));
-  assert.ok(!drawn.includes('github.com/cisey/nobet'));
+  assert.ok(!drawn.includes('https://cisey.github.io/nobet/'));
   const start=Number(/startxref\n(\d+)/.exec(str)[1]);
   assert.equal(str.slice(start,start+4),'xref');
   const offsets=str.slice(start).split('\n').slice(3,11);
