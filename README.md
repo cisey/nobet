@@ -29,7 +29,7 @@ Takvim nöbetin **başladığı günü** gösterir. Karma düzenlerde **G** gün
 ## Kayıt ve görünüm
 
 - Önceden kaydedilmiş bir plan varsa korunur; yeni planlar otomatik kaydedilmez. **Her şeyi temizle** planı ve varsa cihazdaki kaydını kaldırır. **Geri al** ile sayfa açıkken önceki planına dönebilirsin. Tema değişmez.
-- Başlıktaki ay/güneş düğmesiyle açık ve koyu tema arasında geçiş yapabilirsin.
+- Başlıktaki ay/güneş düğmesiyle açık ve koyu tema arasında geçiş yapabilirsin. Seçili nöbet sistemi yumuşak vurgu, kalın yazı ve alt kenarla belirginleşir; hesaplanan nöbet sayısı kompakt bir satırda gösterilir. Takvim renkleri, hesaplamalar ve çıktı biçimleri korunur. Klavyeyle sistemler arasında geçerken odak seçilen sistemde kalır.
 - Nöbet planı tarayıcıda hesaplanır; girdiğin tarihler bir sunucuya gönderilmez.
 
 ## Yerel kullanım
